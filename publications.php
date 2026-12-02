@@ -2,9 +2,9 @@
 declare(strict_types=1);
 
 require __DIR__ . '/app/bootstrap.php';
-$actor = require_login($pdo);
+$actor = current_user($pdo);
 $forum = new ForumRepository($pdo);
-$isAdmin = $actor['rol'] === 'administrador';
+$isAdmin = $actor !== null && $actor['rol'] === 'administrador';
 $topicValue = input_string($_GET, 'tema');
 $topicFilter = $topicValue === '' ? null : filter_var($topicValue, FILTER_VALIDATE_INT);
 if ($topicValue !== '' && (!$topicFilter || $topicFilter < 1)) {
@@ -12,7 +12,7 @@ if ($topicValue !== '' && (!$topicFilter || $topicFilter < 1)) {
     redirect('/publications.php');
 }
 $topicId = $topicFilter === null ? null : (int) $topicFilter;
-$publications = $forum->publications((int) $actor['id'], $isAdmin, $topicId);
+$publications = $forum->publications($actor === null ? null : (int) $actor['id'], $isAdmin, $topicId);
 $topics = $forum->topics(!$isAdmin);
 $pageTitle = 'Publicaciones';
 require __DIR__ . '/views/header.php';
@@ -22,7 +22,11 @@ require __DIR__ . '/views/header.php';
         <h1 class="h2 mb-1">Publicaciones</h1>
         <p class="text-secondary mb-0">Conversaciones sobre modelos y fundamentos de machine learning.</p>
     </div>
-    <a class="btn btn-primary" href="<?= e(app_url('/publication-form.php')) ?>">Nueva publicación</a>
+    <?php if ($actor !== null): ?>
+        <a class="btn btn-primary" href="<?= e(app_url('/publication-form.php')) ?>">Nueva publicación</a>
+    <?php else: ?>
+        <a class="btn btn-outline-primary" href="<?= e(app_url('/login.php')) ?>">Inicia sesión para publicar</a>
+    <?php endif; ?>
 </div>
 
 <form method="get" action="<?= e(app_url('/publications.php')) ?>" class="row g-2 align-items-end mb-4">
@@ -71,7 +75,7 @@ require __DIR__ . '/views/header.php';
                                 <div>
                                     <a class="btn btn-sm btn-outline-primary"
                                        href="<?= e(app_url('/publication.php?id=' . $publication['id'])) ?>">Ver publicación</a>
-                                    <?php if ($isAdmin || (int) $publication['autor_id'] === (int) $actor['id']): ?>
+                                    <?php if ($actor !== null && ($isAdmin || (int) $publication['autor_id'] === (int) $actor['id'])): ?>
                                         <a class="btn btn-sm btn-outline-secondary"
                                            href="<?= e(app_url('/publication-form.php?id=' . $publication['id'])) ?>">Editar</a>
                                         <form method="post" action="<?= e(app_url('/publication-delete.php')) ?>"

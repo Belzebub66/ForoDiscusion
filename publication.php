@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/app/bootstrap.php';
-$actor = require_login($pdo);
+$actor = current_user($pdo);
 $id = filter_var(input_string($_GET, 'id'), FILTER_VALIDATE_INT);
 if (!$id || $id < 1) {
     http_response_code(400);
@@ -16,8 +16,8 @@ if ($publication === null) {
     exit('La publicación solicitada no existe.');
 }
 
-$isAdmin = $actor['rol'] === 'administrador';
-$isOwner = (int) $publication['autor_id'] === (int) $actor['id'];
+$isAdmin = $actor !== null && $actor['rol'] === 'administrador';
+$isOwner = $actor !== null && (int) $publication['autor_id'] === (int) $actor['id'];
 if ($publication['estado'] !== 'publicada' && !$isAdmin && !$isOwner) {
     http_response_code(404);
     exit('La publicación solicitada no existe.');
@@ -85,7 +85,7 @@ require __DIR__ . '/views/header.php';
                            href="<?= e(app_url('/attachment.php?id=' . $attachment['id'] . '&mode=download')) ?>">
                             Descargar
                         </a>
-                        <?php if ($isAdmin || (int) $attachment['subido_por'] === (int) $actor['id']): ?>
+                        <?php if ($actor !== null && ($isAdmin || (int) $attachment['subido_por'] === (int) $actor['id'])): ?>
                             <form method="post" action="<?= e(app_url('/attachment-delete.php')) ?>"
                                   onsubmit="return confirm('¿Eliminar este archivo adjunto?');">
                                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
@@ -137,7 +137,7 @@ require __DIR__ . '/views/header.php';
                                 <strong><?= e($comment['autor'] ?? 'Cuenta eliminada') ?></strong>
                                 <small class="text-secondary d-block"><?= e($comment['creado_en']) ?></small>
                             </div>
-                            <?php if ($isAdmin || (int) $comment['autor_id'] === (int) $actor['id']): ?>
+                            <?php if ($actor !== null && ($isAdmin || (int) $comment['autor_id'] === (int) $actor['id'])): ?>
                                 <form method="post" action="<?= e(app_url('/comment-delete.php')) ?>"
                                       onsubmit="return confirm('¿Eliminar este comentario?');">
                                     <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
@@ -154,7 +154,7 @@ require __DIR__ . '/views/header.php';
         </div>
     <?php endif; ?>
 
-    <?php if ($publication['estado'] === 'publicada' || $isAdmin): ?>
+    <?php if (($publication['estado'] === 'publicada' || $isAdmin) && $actor !== null): ?>
         <div class="card shadow-sm">
             <div class="card-body">
                 <h3 class="h5">Añadir un comentario</h3>
@@ -171,6 +171,10 @@ require __DIR__ . '/views/header.php';
                 </form>
             </div>
         </div>
+    <?php elseif ($actor === null): ?>
+        <p class="text-secondary">
+            <a href="<?= e(app_url('/login.php')) ?>">Inicia sesión</a> para agregar un comentario.
+        </p>
     <?php else: ?>
         <p class="text-secondary">Los comentarios están cerrados mientras la publicación no esté publicada.</p>
     <?php endif; ?>

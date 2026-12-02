@@ -2,9 +2,9 @@
 declare(strict_types=1);
 
 require __DIR__ . '/app/bootstrap.php';
-$actor = require_login($pdo);
+$actor = current_user($pdo);
 $forum = new ForumRepository($pdo);
-$isAdmin = $actor['rol'] === 'administrador';
+$isAdmin = $actor !== null && $actor['rol'] === 'administrador';
 
 $query = trim(input_string($_GET, 'q'));
 $topicValue = input_string($_GET, 'tema');
@@ -48,7 +48,7 @@ if ($lookupPerformed) {
         $isVisible = $record !== null && (
             $isAdmin
             || $record['estado'] === 'publicada'
-            || (int) $record['autor_id'] === (int) $actor['id']
+            || ($actor !== null && (int) $record['autor_id'] === (int) $actor['id'])
         );
         if ($isVisible) {
             $publicationLookup = $record;
@@ -60,7 +60,7 @@ if ($lookupPerformed) {
 }
 
 $results = $forum->searchPublications(
-    (int) $actor['id'],
+    $actor === null ? null : (int) $actor['id'],
     $isAdmin,
     $query,
     $topicId,
@@ -97,8 +97,10 @@ require __DIR__ . '/views/header.php';
                 <select class="form-select" id="search-status" name="estado">
                     <option value="">Todos</option>
                     <option value="publicada" <?= $status === 'publicada' ? 'selected' : '' ?>>Publicada</option>
-                    <option value="borrador" <?= $status === 'borrador' ? 'selected' : '' ?>>Borrador</option>
-                    <option value="archivada" <?= $status === 'archivada' ? 'selected' : '' ?>>Archivada</option>
+                    <?php if ($actor !== null): ?>
+                        <option value="borrador" <?= $status === 'borrador' ? 'selected' : '' ?>>Borrador</option>
+                        <option value="archivada" <?= $status === 'archivada' ? 'selected' : '' ?>>Archivada</option>
+                    <?php endif; ?>
                 </select>
             </div>
             <div class="col-sm-6 col-lg-2">
@@ -199,6 +201,7 @@ require __DIR__ . '/views/header.php';
             </div>
         </div>
     </div>
+    <?php if ($actor !== null): ?>
     <div class="col-lg-6">
         <div class="card h-100">
             <div class="card-body">
@@ -220,5 +223,6 @@ require __DIR__ . '/views/header.php';
             </div>
         </div>
     </div>
+    <?php endif; ?>
 </section>
 <?php require __DIR__ . '/views/footer.php'; ?>

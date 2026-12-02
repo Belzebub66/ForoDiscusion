@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/app/bootstrap.php';
-$actor = require_login($pdo);
+$actor = current_user($pdo);
 $attachmentId = filter_var(input_string($_GET, 'id'), FILTER_VALIDATE_INT);
 $mode = input_string($_GET, 'mode');
 
@@ -13,8 +13,8 @@ if (!$attachmentId || $attachmentId < 1 || !in_array($mode, ['view', 'download']
 
 $attachment = (new AttachmentRepository($pdo))->forAccess(
     (int) $attachmentId,
-    (int) $actor['id'],
-    $actor['rol'] === 'administrador'
+    $actor === null ? 0 : (int) $actor['id'],
+    $actor !== null && $actor['rol'] === 'administrador'
 );
 if ($attachment === null) {
     http_response_code(404);

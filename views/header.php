@@ -22,9 +22,9 @@ $signedInUser = current_user($pdo);
         <div class="collapse navbar-collapse" id="mainNav">
             <div class="navbar-nav me-auto">
                 <a class="nav-link" href="<?= e(app_url('/index.php')) ?>">Inicio</a>
+                <a class="nav-link" href="<?= e(app_url('/publications.php')) ?>">Publicaciones</a>
+                <a class="nav-link" href="<?= e(app_url('/search.php')) ?>">Búsqueda</a>
                 <?php if ($signedInUser): ?>
-                    <a class="nav-link" href="<?= e(app_url('/publications.php')) ?>">Publicaciones</a>
-                    <a class="nav-link" href="<?= e(app_url('/search.php')) ?>">Búsqueda</a>
                     <a class="nav-link" href="<?= e(app_url('/reports.php')) ?>">Reportes</a>
                 <?php endif; ?>
                 <?php if ($signedInUser && $signedInUser['rol'] === 'administrador'): ?>

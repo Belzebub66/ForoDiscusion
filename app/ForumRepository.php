@@ -81,12 +81,14 @@ final class ForumRepository
         }
     }
 
-    public function publications(int $viewerId, bool $isAdmin, ?int $topicId = null): array
+    public function publications(?int $viewerId, bool $isAdmin, ?int $topicId = null): array
     {
         $conditions = [];
         $parameters = [];
 
-        if (!$isAdmin) {
+        if (!$isAdmin && $viewerId === null) {
+            $conditions[] = "p.estado = 'publicada'";
+        } elseif (!$isAdmin) {
             $conditions[] = "(p.estado = 'publicada' OR p.autor_id = :viewer_id)";
             $parameters['viewer_id'] = $viewerId;
         }
@@ -114,7 +116,7 @@ final class ForumRepository
     }
 
     public function searchPublications(
-        int $viewerId,
+        ?int $viewerId,
         bool $isAdmin,
         string $query,
         ?int $topicId,
@@ -125,7 +127,9 @@ final class ForumRepository
         $conditions = [];
         $parameters = [];
 
-        if (!$isAdmin) {
+        if (!$isAdmin && $viewerId === null) {
+            $conditions[] = "p.estado = 'publicada'";
+        } elseif (!$isAdmin) {
             $conditions[] = "(p.estado = 'publicada' OR p.autor_id = :viewer_id)";
             $parameters['viewer_id'] = $viewerId;
         }
